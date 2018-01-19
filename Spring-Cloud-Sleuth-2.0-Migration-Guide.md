@@ -369,7 +369,14 @@ _TraceFilter_
 * removed `addRequestTags`
 * removed `addResponseTags`
 
-TODO: `HttpTracing` has parsers that allow this functionality. Do we want to support that?
+Replaced by custom `HttpTracing` from Brave
+
+```java
+return HttpTracing.newBuilder(tracing)
+				.clientParser(new SleuthHttpClientParser(traceKeys))
+				.serverParser(new SleuthHttpServerParser(traceKeys, errorParser))
+				.build();
+```
 
 ## Sleuth Stream
 
