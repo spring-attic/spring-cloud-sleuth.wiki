@@ -1,5 +1,7 @@
 Spring Cloud Sleuth 2.0 Migration Guide
 
+IMPORTANT: This migration guide is a work in progress
+
 # Migrations
 
 ## Core
@@ -26,7 +28,7 @@ try (SpanInScope ws = tracer.withSpanInScope(span.start())) {
 * `SpanLogger`
   * Name pattern of Span Logger will not be applicable.
 * `Sampler`
-  * TODO: describe the new sampling mechanism in the documentation
+  * `Sampler` from Brave needs to be used
 * `Metrics`
   * we delegate to `ReporterMetrics` from Zipkin
 * `SleuthProperties`  props:
@@ -114,7 +116,10 @@ this.span.tag("foo", "bar");
 
 ### Baggage needs to be whitelisted
 
-In Sleuth we used to create headers that had the `baggage` prefix
+In Sleuth we used to create headers that had the `baggage` prefix. You can do it via 2 properties:
+
+- `spring.sleuth.baggage-keys` - those keys will be prefixed with `baggage-` and `baggage_`. That way we are backward compatible with previous versions of Sleuth.
+- `spring.sleuth.propagation-keys` - those keys will be whitelisted as they are. No prefix will be set.
 
 ## `ArayListSpanAccumulator` renamed to `ArrayListSpanReporter`
 
@@ -233,7 +238,7 @@ Before
 After
 
 ```java
-public TraceAsyncAspect(Tracing tracing, SpanNamer spanNamer, TraceKeys traceKeys) {
+public TraceAsyncAspect(Tracer tracer, SpanNamer spanNamer, TraceKeys traceKeys) {
 		//
 	}
 ```
@@ -260,7 +265,7 @@ org.springframework.cloud.sleuth.instrument.async.TraceAsyncListenableTaskExecut
 
 It seems that we have overengineered the async trace context passing. It seems that with the async template's interceptor with a wrapper around the `ListenableFutureCallback` we don't need to wrap the connection factories anymore.
 
-TODO: Double check that this is true ^^
+TODO: Please provide feedback if that's the case. Current tests prove that it's good enough.
 
 *Removed classes* :
 
@@ -275,7 +280,7 @@ TODO: Double check that this is true ^^
 
 ### `AsyncRestTemplate` no longer a bean
 
-We've changed the way `AsyncRestTemplate` is instrumented. No longer do we instrument in a way that automatically registers a `AsyncRestTemplate` bean. That's why you need to provide your own bean.
+We've changed the way `AsyncRestTemplate` is instrumented. No longer do we instrument in a way that automatically registers an `AsyncRestTemplate` bean. That's why you need to provide your own bean.
 
 Before
 
@@ -372,4 +377,4 @@ This feature is completely removed. If you want to send spans via messaging use 
 
 ## Documentation
 
-There is no longer `CR`, `CS`, `SS`, `SR` logs. We're using Zipkin v2. Now `span.kind` tells you how to interpret `span.timestamp`, `duration` and `remoteEndpoint`. Kind in `CLIENT` `SERVER` `PRODUCER` `CONSUMER`
+There is no longer `CR`, `CS`, `SS`, `SR` logs. We're using Zipkin v2. Now, `span.kind` tells you how to interpret `span.timestamp`, `duration` and `remoteEndpoint`. Kind in `CLIENT` `SERVER` `PRODUCER` `CONSUMER`
