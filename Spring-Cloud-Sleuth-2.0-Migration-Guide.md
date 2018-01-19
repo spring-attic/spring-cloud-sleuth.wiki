@@ -6,28 +6,37 @@ Spring Cloud Sleuth 2.0 Migration Guide
 
 With Brave instrumentation there are 2 different lifecycles.
 
-- Span creation and stopping and span reporting.
-- Span hooking to current context
+* Span creation and stopping and span reporting.
+* Span hooking to current context
 
 When `brave.Span.finish()` is called the span gets stopped and reported.
-In order to hook in the span to current context you need to call the try-with-resources clause via `withSpanInScope` `try (Tracer.SpanInScope ws = this.tracing.tracer().withSpanInScope(this.span.start())) { // do sth with the span } finally { this.span.finish(); }`
+
+In order to hook in the span to current context you need to call the try-with-resources clause via `withSpanInScope`. For example:
+
+```java
+try (SpanInScope ws = tracer.withSpanInScope(span)) {
+  // do sth with the span
+} finally {
+  span.finish();
+}
+```
 
 ### Removed features
 
-- `SpanLogger`
-  - Name pattern of Span Logger will not be applicable.
-- `Sampler`
-  - TODO: describe the new sampling mechanism in the documentation
-- `Metrics`
-  - we delegate to `ReporterMetrics` from Zipkin
-- `SleuthProperties`  props:
-  - `supportsJoin` - will come from Brave
+* `SpanLogger`
+  * Name pattern of Span Logger will not be applicable.
+* `Sampler`
+  * TODO: describe the new sampling mechanism in the documentation
+* `Metrics`
+  * we delegate to `ReporterMetrics` from Zipkin
+* `SleuthProperties`  props:
+  * `supportsJoin` - will come from Brave
 
-### Sleuth's Tracer to brave.Tracing
+### Sleuth's Tracer to brave.Tracer
 
 Before
 
-```
+```java
 import org.springframework.cloud.sleuth.Tracer;
 
 Tracer tracer;
@@ -36,37 +45,34 @@ Tracer tracer;
 After
 
 ```
-import brave.Tracing;
+import brave.Tracer;
 
-Tracing tracing;
+Tracer tracer;
 ```
 
 ### Brave's spans are not started by default
 
-In Sleuth whenever you've created a span it got attached to the current context and started. In Brave you have to manage both manually. When the span is created, it's not started. You need to explicitly call `start()` on the span to make it reportable to Zipkin. The tracing context will be passed but the span will not be sent to Zipkin if you don't start it.
-
-TODO: Double check this ^^
+In Sleuth whenever you've created a span it got attached to the current context and started. In Brave you have to manage both manually. When the span is created, it's not started. You need to explicitly call `start()` if creating a custom span to make it searchable by time Zipkin.
 
 ### Child span creation
 
 Before
 
-```
+```java
 Span child = tracer.createSpan("name");
 ```
 
 After
 
-```
-// tracing is brave.Tracing injected instead of Sleuth's Tracer
-brave.Span span = tracing.tracer().nextSpan().name("name");
+```java
+brave.Span span = tracer.nextSpan().name("name").start();
 ```
 
 ### Span closing
 
 Before
 
-```
+```java
 Span child = tracer.createSpan("name");
 try {
   // do sth
@@ -77,10 +83,9 @@ try {
 
 After
 
-```
-// tracing is brave.Tracing injected instead of Sleuth's Tracer
-brave.Span span = this.tracing.tracer().nextSpan().name("name");
-try {
+```java
+brave.Span span = tracer.nextSpan().name("name");
+try (SpanInScope ws = tracer.withSpanInScope(span.start())) { // make sure SLF4J can see trace IDs
   // do sth
 } finally {
   span.finish();
@@ -91,15 +96,20 @@ try {
 
 Before
 
-```
+```java
 tracer.addTag("foo", "bar");
 ```
 
 After
 
-```
-// tracing is brave.Tracing injected instead of Sleuth's Tracer
-this.tracing.tracer().currentSpan().tag("foo", "bar");
+```java
+import brave.SpanCustomizer;
+
+SpanCustomizer span;
+
+// If only modifying the span name, tags or annotations, you do not need a tracer
+// This will safely ignore changes if there's no current span
+this.span.tag("foo", "bar");
 ```
 
 ### Baggage needs to be whitelisted
@@ -110,13 +120,13 @@ In Sleuth we used to create headers that had the `baggage` prefix
 
 Before
 
-```
+```java
 org.springframework.cloud.sleuth.util.ArrayListSpanAccumulator
 ```
 
 After
 
-```
+```java
 org.springframework.cloud.sleuth.util.ArrayListSpanReporter
 ```
 
@@ -136,14 +146,14 @@ Related to https://github.com/spring-cloud/spring-cloud-sleuth/issues/397
 
 Before
 
-```
+```java
 org.springframework.cloud.sleuth.TraceRunnable
 org.springframework.cloud.sleuth.TraceCallable
 ```
 
 After
 
-```
+```java
 org.springframework.cloud.sleuth.instrument.async.TraceRunnable
 org.springframework.cloud.sleuth.instrument.async.TraceCallable
 ```
@@ -152,7 +162,7 @@ org.springframework.cloud.sleuth.instrument.async.TraceCallable
 
 Before
 
-```
+```java
 public TraceableExecutorService(final ExecutorService delegate, final Tracer tracer,
 			TraceKeys traceKeys, SpanNamer spanNamer) {
     //...
@@ -166,11 +176,11 @@ public TraceableExecutorService(final ExecutorService delegate, final Tracer tra
 			TraceKeys traceKeys, SpanNamer spanNamer, String spanName) {
 		//...
 	}
-  ```
+```
 
 After
 
-```
+```java
 public TraceableExecutorService(BeanFactory beanFactory, final ExecutorService delegate) {
 		//...
 	}
@@ -185,7 +195,7 @@ public TraceableExecutorService(BeanFactory beanFactory, final ExecutorService d
 
 Before
 
-```
+```java
 public TraceableScheduledExecutorService(ScheduledExecutorService delegate,
 			Tracer tracer, TraceKeys traceKeys, SpanNamer spanNamer) {
 		super(delegate, tracer, traceKeys, spanNamer);
@@ -194,7 +204,7 @@ public TraceableScheduledExecutorService(ScheduledExecutorService delegate,
 
 After
 
-```
+```java
 public TraceableScheduledExecutorService(BeanFactory beanFactory, final ExecutorService delegate) {
 		super(beanFactory, delegate);
 	}
@@ -204,7 +214,7 @@ public TraceableScheduledExecutorService(BeanFactory beanFactory, final Executor
 
 Before
 
-```
+```java
 @Deprecated
 	public TraceAsyncAspect(Tracer tracer, TraceKeys traceKeys, BeanFactory beanFactory) {
 		this.tracer = tracer;
@@ -222,7 +232,7 @@ Before
 
 After
 
-```
+```java
 public TraceAsyncAspect(Tracing tracing, SpanNamer spanNamer, TraceKeys traceKeys) {
 		//
 	}
@@ -236,13 +246,13 @@ In Sleuth we were able to rename the `async` span coming from a `TraceRunnable`.
 
 Before
 
-```
+```java
 org.springframework.cloud.sleuth.instrument.web.client.TraceAsyncListenableTaskExecutor
 ```
 
 After
 
-```
+```java
 org.springframework.cloud.sleuth.instrument.async.TraceAsyncListenableTaskExecutor
 ```
 
@@ -254,12 +264,12 @@ TODO: Double check that this is true ^^
 
 *Removed classes* :
 
-- `TraceAsyncClientHttpRequestFactoryWrapper` - replaced by simple interceptor `org.springframework.cloud.brave.instrument.web.client.AsyncTracingClientHttpRequestInterceptor`
-- `TraceRestTemplateInterceptor` - replaced by `brave.spring.web.TracingClientHttpRequestInterceptor`
-- `LocalComponentTraceCallable` - replaced by `TraceCallable`
-- `LocalComponentTraceRunnable` - replaced by `TraceRunnable`
-- `SpanContinuingTraceCallable` - replaced by `TraceCallable`
-- `SpanContinuingTraceRunnable` - replaced by `TraceRunnable`
+* `TraceAsyncClientHttpRequestFactoryWrapper` - replaced by simple interceptor `org.springframework.cloud.brave.instrument.web.client.AsyncTracingClientHttpRequestInterceptor`
+* `TraceRestTemplateInterceptor` - replaced by `brave.spring.web.TracingClientHttpRequestInterceptor`
+* `LocalComponentTraceCallable` - replaced by `TraceCallable`
+* `LocalComponentTraceRunnable` - replaced by `TraceRunnable`
+* `SpanContinuingTraceCallable` - replaced by `TraceCallable`
+* `SpanContinuingTraceRunnable` - replaced by `TraceRunnable`
 
 ## Web clients (RestTemplate, WebClient, AsyncRestTemplate)
 
@@ -273,7 +283,7 @@ _no `AsyncRestTemplate` bean was required_
 
 After
 
-```
+```java
 @Bean
 AsyncRestTemplate myAsyncRestTemplate() {
 return new AsyncRestTemplate();
@@ -282,7 +292,7 @@ return new AsyncRestTemplate();
 
 *Removed classes* :
 
-- `TraceAsyncRestTemplate` - replaced by simple interceptor `org.springframework.cloud.brave.instrument.web.client.AsyncTracingClientHttpRequestInterceptor`
+* `TraceAsyncRestTemplate` - replaced by simple interceptor `org.springframework.cloud.brave.instrument.web.client.AsyncTracingClientHttpRequestInterceptor`
 
 ### `RestTemplate` interceptors removed
 
@@ -290,13 +300,13 @@ We will use those from Brave.
 
 Before
 
-```
+```java
 org.springframework.cloud.sleuth.instrument.web.client.TraceRestTemplateInterceptor
 ```
 
 After
 
-```
+```java
 brave.spring.web.TracingClientHttpRequestInterceptor
 ```
 
@@ -308,7 +318,7 @@ When a request was sent via `RestTemplate` it will name the span with the method
 
 *Removed classes* :
 
-- `HttpTraceKeysInjector`
+* `HttpTraceKeysInjector`
 
 ## Hystrix
 
@@ -318,13 +328,13 @@ The `SleuthHystrixConcurrencyStrategy` will always creates a new span. Brave doe
 
 Before
 
-```
+```java
 public SleuthHystrixConcurrencyStrategy(Tracing tracing, TraceKeys traceKeys)
 ```
 
 After
 
-```
+```java
 public SleuthHystrixConcurrencyStrategy(Tracing tracing,
 			SpanNamer spanNamer, ErrorParser errorParser)
 ```
@@ -351,8 +361,10 @@ Brave doesn't support a list of values in the header. Since we delegate the head
 
 _TraceFilter_
 
-- removed `addRequestTags`
-- removed `addResponseTags`
+* removed `addRequestTags`
+* removed `addResponseTags`
+
+TODO: `HttpTracing` has parsers that allow this functionality. Do we want to support that?
 
 ## Sleuth Stream
 
