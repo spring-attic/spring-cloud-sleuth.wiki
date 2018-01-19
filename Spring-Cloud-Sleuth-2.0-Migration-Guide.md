@@ -14,7 +14,7 @@ When `brave.Span.finish()` is called the span gets stopped and reported.
 In order to hook in the span to current context you need to call the try-with-resources clause via `withSpanInScope`. For example:
 
 ```java
-try (SpanInScope ws = tracer.withSpanInScope(span)) {
+try (SpanInScope ws = tracer.withSpanInScope(span.start())) {
   // do sth with the span
 } finally {
   span.finish();
