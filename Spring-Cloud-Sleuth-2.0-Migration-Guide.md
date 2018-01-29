@@ -33,6 +33,8 @@ try (SpanInScope ws = tracer.withSpanInScope(span.start())) {
   * we delegate to `ReporterMetrics` from Zipkin
 * `SleuthProperties`  props:
   * `supportsJoin` - will come from Brave
+* `ExceptionUtils`
+  * we no longer play around with threads and thread locals so this is no longer required
 
 ### Sleuth's Tracer to brave.Tracer
 
