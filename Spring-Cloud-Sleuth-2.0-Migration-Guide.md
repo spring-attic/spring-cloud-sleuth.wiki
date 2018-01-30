@@ -380,6 +380,8 @@ return HttpTracing.newBuilder(tracing)
 				.build();
 ```
 
+_Pre and Post_ Zuul Filters are removed
+
 ## Sleuth Stream
 
 This feature is completely removed. If you want to send spans via messaging use the zipkin client with kafka or rabbit dependency.
