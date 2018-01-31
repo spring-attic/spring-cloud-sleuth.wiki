@@ -389,4 +389,4 @@ This feature is completely removed. If you want to send spans via messaging use 
 
 ## Documentation
 
-There is no longer `CR`, `CS`, `SS`, `SR` logs. We're using Zipkin v2. Now, `span.kind` tells you how to interpret `span.timestamp`, `duration` and `remoteEndpoint`. Kind in `CLIENT` `SERVER` `PRODUCER` `CONSUMER`
+There are no longer `CR`, `CS`, `SS`, `SR` logs. We're using Zipkin v2. Now, `span.kind` tells you how to interpret `span.timestamp`, `duration` and `remoteEndpoint`. Kind in `CLIENT` `SERVER` `PRODUCER` `CONSUMER`
