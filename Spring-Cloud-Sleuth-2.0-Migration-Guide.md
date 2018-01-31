@@ -380,7 +380,8 @@ return HttpTracing.newBuilder(tracing)
 				.build();
 ```
 
-_Pre and Post_ Zuul Filters are removed
+_TracePreZuulFilter_ is removed
+_TracePostZuulFilter_ is packaged scoped
 
 ## Sleuth Stream
 
