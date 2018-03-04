@@ -366,17 +366,17 @@ Brave doesn't support a list of values in the header. Since we delegate the head
 
 ### Removed features
 
-_TraceFilter_
+- `TraceFilter` got removed
+- `TraceHandlerInterceptor` got renamed to `SleuthTraceHandlerInterceptor` and made package scoped
+- `TraceFilter.ORDER` got moved to `TraceWebServletAutoConfiguration.TRACING_FILTER_ORDER`
 
-* removed `addRequestTags`
-* removed `addResponseTags`
-
-Replaced by custom `HttpTracing` from Brave
+The logic was moved to custom (legacy) `HttpTracing` and to `TracingFilter` and `TracingHandlerInterceptor` from Brave
 
 ```java
 return HttpTracing.newBuilder(tracing)
 				.clientParser(new SleuthHttpClientParser(traceKeys))
 				.serverParser(new SleuthHttpServerParser(traceKeys, errorParser))
+				// ...
 				.build();
 ```
 
