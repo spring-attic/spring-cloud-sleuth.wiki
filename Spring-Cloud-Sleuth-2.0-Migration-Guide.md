@@ -240,7 +240,7 @@ Before
 After
 
 ```java
-public TraceAsyncAspect(Tracer tracer, SpanNamer spanNamer, TraceKeys traceKeys) {
+public TraceAsyncAspect(Tracer tracer, SpanNamer spanNamer) {
 		//
 	}
 ```
@@ -277,6 +277,7 @@ TODO: Please provide feedback if that's the case. Current tests prove that it's 
 * `LocalComponentTraceRunnable` - replaced by `TraceRunnable`
 * `SpanContinuingTraceCallable` - replaced by `TraceCallable`
 * `SpanContinuingTraceRunnable` - replaced by `TraceRunnable`
+* `TraceKeys` is now package scope and got moved. Most likely in future will be completely removed (https://github.com/spring-cloud/spring-cloud-sleuth/pull/942)
 
 ## Web clients (RestTemplate, WebClient, AsyncRestTemplate)
 
