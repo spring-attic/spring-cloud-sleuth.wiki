@@ -156,6 +156,8 @@ The `Propagation.Factory` is agnostic of the carrier type. That means that it on
 
 If you want to change the headers that define span / trace id, etc. it's enough to set a custom version of the `Propagation.Factory`. If you want to introduce a new integration, you'll have to use the `Propagation#injector(Setter)` and `Propagation#extractor(Getter)` methods. They are available via `Tracing#propagation` method that returns `Propagation`.
 
+You can read the Sleuth's documentation under the `Propagation` section for more information.
+
 Good example of a `Setter` can be found inside `brave.spring.web.TracingClientHttpRequestInterceptor`.
 Good example of a `Getter` can be found inside `brave.servlet.TracingFilter`.
 
