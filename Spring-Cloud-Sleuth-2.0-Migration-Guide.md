@@ -35,6 +35,7 @@ try (SpanInScope ws = tracer.withSpanInScope(span.start())) {
   * `supportsJoin` - will come from Brave
 * `ExceptionUtils`
   * we no longer play around with threads and thread locals so this is no longer required
+* `SpanInjector` & `SpanExtractor`
 
 ### Sleuth's Tracer to brave.Tracer
 
@@ -146,6 +147,17 @@ and
 `org.springframework.cloud.sleuth.sampler.PercentageBasedSampler` renamed to `org.springframework.cloud.sleuth.sampler.ProbabilityBasedSampler`
 
 Related to https://github.com/spring-cloud/spring-cloud-sleuth/issues/397
+
+## `SpanInjector` & `SpanExtractor`
+
+The interfaces related to injecting and extracting span information got removed since we're now reusing Brave's internals. In Brave with Sleuth you can use the Bean of type `Propagation.Factory` to change the way you retrieve and set the propagation headers. The default version without baggage is `B3Propagation.FACTORY`. If you have baggage related keys, then we add those keys to the default ones from `B3Propagation.FACTORY`. You can check `TraceAutoConfiguration` for more information.
+
+The `Propagation.Factory` is agnostic of the carrier type. That means that it only knows which headers should be set or retrieved. It doesn't know how exactly it should be done. That's where `brave.propagation.Propagation.Setter` and `brave.propagation.Propagation.Getter` come into play. Those interfaces can tell the `Factory` how to retrieve and set values from a carrier. 
+
+If you want to change the headers that define span / trace id, etc. it's enough to set a custom version of the `Propagation.Factory`. If you want to introduce a new integration, you'll have to use the `Propagation#injector(Setter)` and `Propagation#extractor(Getter)` methods. They are available via `Tracing#propagation` method that returns `Propagation`.
+
+Good example of a `Setter` can be found inside `brave.spring.web.TracingClientHttpRequestInterceptor`.
+Good example of a `Getter` can be found inside `brave.servlet.TracingFilter`.
 
 ## Async
 
