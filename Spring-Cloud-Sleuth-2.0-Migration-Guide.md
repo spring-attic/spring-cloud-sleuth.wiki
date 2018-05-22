@@ -402,6 +402,12 @@ _TracePostZuulFilter_ is packaged scoped
 
 This feature is completely removed. If you want to send spans via messaging use the zipkin client with kafka or rabbit dependency.
 
+## Zipkin Senders
+
+### Zipkin Kafka Sender property
+
+With Kafka on the classpath, you have to explicitly set the `spring.zipkin.kafka.enabled` to `true`
+
 ## Documentation
 
 There are no longer `CR`, `CS`, `SS`, `SR` logs. We're using Zipkin v2. Now, `span.kind` tells you how to interpret `span.timestamp`, `duration` and `remoteEndpoint`. Kind in `CLIENT` `SERVER` `PRODUCER` `CONSUMER`
