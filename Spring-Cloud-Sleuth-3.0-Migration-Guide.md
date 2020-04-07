@@ -155,6 +155,7 @@ If you need these fields, you can add an additional scope decorator like so:
                          .add(SingleCorrelationField.newBuilder(BaggageFields.SAMPLED)
                                                     .name("X-Span-Export").build())
                          .build();
+}
 ```
 
 ### MDC Fields no longer default to "dirty"
@@ -205,6 +206,7 @@ The former property names are still read, but will be removed at some point.
 The "spring.sleuth.baggage-keys" property assigned two headers for each field.
 This causes unnecessary overhead and can be accomplished in another way now:
 
+```java
 @Configuration
 static class CustomBaggageConfiguration {
   @Bean BaggagePropagationCustomizer countryCodeBaggageConfig() {
@@ -214,6 +216,7 @@ static class CustomBaggageConfiguration {
                            .build());
   }
 }
+```
 
 ## Spring Messaging
 
