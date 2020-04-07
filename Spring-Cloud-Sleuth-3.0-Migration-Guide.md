@@ -4,7 +4,7 @@ Spring Cloud Sleuth 3.0 Migration Guide
 
 Most changes in Sleuth 3.0 are around propagation and [Baggage](https://github.com/openzipkin/brave/tree/master/brave#baggage). The changes are mostly property names and default header policy.
 
-## `ExtraFieldPropagation` -> `BaggagePropagation`
+## `ExtraFieldPropagation` is deprecated
 
 ### `ExtraFieldPropagation.Factory` -> `BaggagePropagation.Factory`
 If you were overriding `ExtraFieldPropagation.Factory` to control the underlying
