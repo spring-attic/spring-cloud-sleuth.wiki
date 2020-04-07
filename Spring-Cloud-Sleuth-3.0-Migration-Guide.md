@@ -1,8 +1,82 @@
 Spring Cloud Sleuth 3.0 Migration Guide
 
-# Migrations
+** This document is a work in progress **
 
-Most changes in Sleuth 3.0 are around propagation and [Baggage](https://github.com/openzipkin/brave/tree/master/brave#baggage). The changes are mostly property names and default header policy.
+# New Features
+Most new features in Sleuth 3.0 are around [Baggage](https://github.com/openzipkin/brave/tree/master/brave#baggage).
+
+There's now a nicer way to manipulate baggage values, or add them as tags:
+```java
+// assuming country-code is setup in sleuth.baggage.remote-keys
+BaggageField COUNTRY_CODE = BaggageField.create("country-code");
+
+COUNTRY_CODE.updateValue(span.context(), "FO");
+String countryCode = COUNTRY_CODE.get(span.context());
+Tags.BAGGAGE_FIELD.tag(COUNTRY_CODE, span);
+```
+
+You can also change baggage configuration with Java config.
+
+For example, you can now configure fields to flush immediately to MDC.
+This is helpful for functions or message processors who learn a value
+late.
+
+```java
+BaggageField BUSINESS_PROCESS = BaggageField.create("bp");
+
+@SendTo(SourceChannels.OUTPUT)
+public void timerMessageSource() {
+  BUSINESS_PROCESS.updateValue("accounting");
+  // You want the expression %{bp} to show "accounting" in businessCode()
+  businessCode();
+}
+```
+
+Using Java config, you can setup very smart handling without affecting other properties.
+```java
+@Configuration
+class BusinessProcessBaggageConfiguration {
+  BaggageField BUSINESS_PROCESS = BaggageField.create("bp");
+
+  /** {@link #BUSINESS_PROCESS} will not be sent as a header */
+  @Bean
+  BaggagePropagationCustomizer propagateBusinessProcessLocally() {
+    return fb -> fb.add(SingleBaggageField.local(BUSINESS_PROCESS));
+  }
+
+  /** {@link BaggageField#updateValue(TraceContext, String)} now flushes to MDC */
+  @Bean
+  CorrelationScopeCustomizer flushBusinessProcessToMDCOnUpdate() {
+    return b -> b.add(
+        SingleCorrelationField.newBuilder(BUSINESS_PROCESS).flushOnUpdate().build()
+    );
+  }
+
+  /** {@link #BUSINESS_PROCESS} is added as a tag only in the first span. */
+  @Bean
+  FinishedSpanHandler tagBusinessProcessOncePerProcess() {
+    return new FinishedSpanHandler() {
+      @Override public boolean handle(TraceContext context, MutableSpan span) {
+        if (context.isLocalRoot()) {
+          Tags.BAGGAGE_FIELD.tag(BUSINESS_PROCESS, context, span);
+        }
+        return true;
+      }
+    };
+  }
+}
+```
+
+
+# Migrations
+## Support for Ribbon is removed
+TODO:
+
+## Support for Hystrix is removed
+TODO:
+
+## Support for Eureka is removed
+TODO:
 
 ## `ExtraFieldPropagation` is deprecated
 
