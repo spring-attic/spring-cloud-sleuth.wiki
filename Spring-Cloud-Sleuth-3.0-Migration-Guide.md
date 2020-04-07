@@ -17,7 +17,7 @@ BaggagePropagation.FactoryBuilder baggagePropagationFactoryBuilder() {
 }
 ```
 
-### `ExtraFieldPropagation.get,set` `BaggageField`
+### `ExtraFieldPropagation.get,set` -> `BaggageField`
 `BaggageField` should be used to manipulate current baggage.
 
 Ex.
