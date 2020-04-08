@@ -3,9 +3,9 @@ Spring Cloud Sleuth 3.0 Migration Guide
 ** This document is a work in progress **
 
 # New Features
-Most new features in Sleuth 3.0 are around [Baggage](https://github.com/openzipkin/brave/tree/master/brave#baggage).
+Most new features in Sleuth 3.0 are around [Baggage](https://github.com/openzipkin/brave/tree/master/brave#baggage), described in [Brave 5.11 Release Notes](https://github.com/openzipkin/brave/releases/tag/5.11.2).
 
-There's now a nicer way to manipulate baggage values, or add them as tags:
+For example, there's now a nicer way to manipulate baggage values, or add them as tags:
 ```java
 // assuming country-code is setup in sleuth.baggage.remote-keys
 BaggageField COUNTRY_CODE = BaggageField.create("country-code");
