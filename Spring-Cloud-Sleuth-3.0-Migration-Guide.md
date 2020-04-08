@@ -122,13 +122,27 @@ For performance reasons, we no longer set the following fields by default:
  * parentId
  * spanExportable
 
-These are only used for log scraping. If you need these fields, you can add
-them back with Java config:
-```java
-@Bean CorrelationScopeCustomizer addParentAndSpanExportable() {
-  return b -> b.add(SingleCorrelationField.create(BaggageFields.PARENT_ID))
-                       .add(SingleCorrelationField.newBuilder(BaggageFields.SAMPLED)
-                                                                   .name("spanExportable").build());
+Sleuth 3.0 implicitly sets below, if you haven't overridden it with "logging.pattern.level"
+```properties
+logging.pattern.level=%5p [${spring.zipkin.service.name:${spring.application.name:}},%X{traceId:-},%X{spanId:-}]
+```
+
+*WARNING*: This no longer includes the `spanExportable` field. If you are using Grok/Logstash,
+and didn't set "logging.pattern.level" in your 2.2.x application, a change to the implicit
+pattern can break your parsing.
+
+If this applies to you, before you upgrade, set "logging.pattern.level" in your 2.2.x app
+explicitly to either the above pattern, or the below including `spanExportable` if your Grok
+configuration uses it:
+```properties
+logging.pattern.level=%5p [${spring.zipkin.service.name:${spring.application.name:}},%X{traceId:-},%X{spanId:-},%X{spanExportable:-}]
+```
+
+For those using `spanExportable`, when upgrading to 3.0, add the following to your Java
+config to avoid the field always showing up as '-'.
+```
+@Bean CorrelationScopeCustomizer addSampled() {
+  return b -> b.add(SingleCorrelationField.create(BaggageFields.SAMPLED));
 }
 ```
 
