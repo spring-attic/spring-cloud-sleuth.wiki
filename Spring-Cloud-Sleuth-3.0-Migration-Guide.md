@@ -134,14 +134,19 @@ them back with Java config:
 
 ### X-B3-* MDC Fields names are no longer set
 The Sleuth 1.x MDC field names are no longer set in correlation config.
-Their replacements exist in Sleuth 2.x, noted here for completion:
+Their replacements exist since Sleuth 2.0, noted here for completion:
 
  * X-B3-TraceId -> traceId
  * X-B3-ParentSpanId -> parentId
  * X-B3-SpanId -> spanId
  * X-Span-Export -> sampled
 
-If you need these fields, you can add an additional scope decorator like so:
+If you are still using the deprecated `X-B3-` names in your logstash
+configuration, update to the current ones *before* you upgrade to 3.0.
+
+If for some reason, you need to add the deprecated ones even in 3.0,
+you can add an additional scope decorator like so, accepting the
+duplicate overhead of doing so:
 ```java
 @Bean ScopeDecorator legacyIds() {
   return MDCScopeDecorator.newBuilder()
