@@ -140,7 +140,7 @@ logging.pattern.level=%5p [${spring.zipkin.service.name:${spring.application.nam
 
 For those using `spanExportable`, when upgrading to 3.0, add the following to your Java
 config to avoid the field always showing up as '-'.
-```
+```java
 @Bean CorrelationScopeCustomizer addSampled() {
   return b -> b.add(SingleCorrelationField.create(BaggageFields.SAMPLED));
 }
