@@ -78,6 +78,53 @@ TODO:
 ## Support for Eureka is removed
 TODO:
 
+## `ArrayListSpanReporter` is removed
+
+The notion of `SpanReporter`s has changed to `SpanHandlers`. `ArrayListSpanReporter` has been used in tests and its replacement is now `TestSpanHandler`. Example of usage:
+
+```java
+public class SpringCloudSleuthDocTests {
+
+	TestSpanHandler spans = new TestSpanHandler();
+
+	StrictCurrentTraceContext currentTraceContext = StrictCurrentTraceContext.create();
+
+	Tracing tracing = Tracing.newBuilder().currentTraceContext(this.currentTraceContext)
+			.sampler(Sampler.ALWAYS_SAMPLE).addSpanHandler(this.spans).build();
+
+	Tracer tracer = this.tracing.tracer();
+
+	@BeforeEach
+	public void setup() {
+		this.spans.clear();
+	}
+
+	@AfterEach
+	public void close() {
+		this.tracing.close();
+		this.currentTraceContext.close();
+	}
+
+	@Test
+	public void should_set_runnable_name_to_annotated_value()
+			throws ExecutionException, InterruptedException {
+		ExecutorService executorService = Executors.newSingleThreadExecutor();
+		SpanNamer spanNamer = new DefaultSpanNamer();
+
+		// tag::span_name_annotated_runnable_execution[]
+		Runnable runnable = new TraceRunnable(this.tracing, spanNamer,
+				new TaxCountingRunnable());
+		Future<?> future = executorService.submit(runnable);
+		// ... some additional logic ...
+		future.get();
+		// end::span_name_annotated_runnable_execution[]
+
+		then(this.spans).hasSize(1);
+		then(this.spans.get(0).name()).isEqualTo("calculateTax");
+	}
+}
+```
+
 ## `ExtraFieldPropagation` is deprecated
 
 ### `ExtraFieldPropagation.Factory` -> `BaggagePropagation.Factory`
