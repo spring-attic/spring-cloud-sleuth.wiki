@@ -284,6 +284,15 @@ static class CustomBaggageConfiguration {
 }
 ```
 
+#### Compatibility with Sleuth 2.x
+
+The preferable approach is to migrate to using `spring.sleuth.baggage.remote-keys`. 
+The `spring.sleuth.baggage-keys` would prefix the headers with `baggage_` and `baggage-` 
+so unless all of your applications migrate, to remain backward compatible you would 
+have to add e.g. for `spring.sleuth.baggage-keys=foo` an entry 
+`spring.sleuth.baggage.remote-keys=foo,baggage-foo,baggage_foo` and eventually migrate to `spring.sleuth.baggage.remote-keys=foo`.
+
+
 ## Spring Messaging
 
 ### Sleuth 1.x Trace ID Headers are deprecated for "b3"
