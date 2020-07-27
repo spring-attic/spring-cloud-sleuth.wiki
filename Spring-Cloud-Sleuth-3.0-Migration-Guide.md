@@ -310,3 +310,9 @@ Sending the above headers actually increases the headers by up to 10 because the
 The solution is to only send [b3 single format](https://github.com/openzipkin/b3-propagation#single-header), which has been in sleuth since 2.0 and is compatible with JMS. The B3 single format is always parsed and takes precedence, even if multiple headers are sent, so this is a safe change.
 
 Note: Unlike RPC, messaging spans never join with their parent. Better performance is achieved by not propagating the producer's parentId downstream.
+
+## Reactor integration
+
+`spring.sleuth.reactor.decorate-on-each` and `spring.sleuth.reactor.decorate-on-last` are deprecated and you should now use `spring.sleuth.reactor.instrumentation-type` that can take `DECORATE_ON_EACH`, `DECORATE_ON_LAST` or `MANUAL` options. The latter is a new feature.
+
+In order to improve performance, fix automatic reactor instrumentation issues, you can use the new `spring.sleuth.reactor.instrumentation-type=MANUAL` mode. That will however disable the default option of wrapping every reactor operator in a Sleuth representation. That also means that you have to take care of passing the tracing context yourself. You can use `MessagingSleuthOperators` or `WebFluxSleuthOperators` to work with the propagated tracing context for messaging / webflux based apps.
