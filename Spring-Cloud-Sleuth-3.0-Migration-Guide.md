@@ -2,7 +2,34 @@ Spring Cloud Sleuth 3.0 Migration Guide
 
 ** This document is a work in progress **
 
-# New Features
+# `3.0.0-M6`
+
+## Modules
+
+* New modules: `spring-cloud-sleuth-autoconfigure`, `spring-cloud-sleuth-api`, `spring-cloud-sleuth-instrumentation`
+  `spring-cloud-sleuth-core` removed and changed to `spring-cloud-sleuth-instrumentation` & `spring-cloud-sleuth-api`
+* Removed `spring-cloud-starter-sleuth-otel`
+  To add OpenTelemetry support you need to add `spring-cloud-starter-sleuth` (adds Brave by default), exclude Brave and add `spring-cloud-sleuth-otel` dependency
+* Except for the tests, `spring-cloud-sleuth-autoconfigure` is the only module that can have access to `@Configuration`, `@ConfiguraationProperties` classes.
+Tests have been added to ensure such separation.
+
+## Package moving
+
+* `org.springframework.cloud.sleuth.brave.autoconfig` -> `org.springframework.cloud.sleuth.autoconfig.brave`
+* `org.springframework.cloud.sleuth.otel.autoconfig` -> `org.springframework.cloud.sleuth.autoconfig.otel`
+* `org.springframework.cloud.sleuth` -> `org.springframework.cloud.sleuth`
+* Instrumentation: `org.springframework.cloud.sleuth.annotation` -> `org.springframework.cloud.sleuth.instrument.annotation`
+
+## Global class modifications
+
+* Any class registered as a bean is now public
+
+## Classes
+
+* `RateLimitingSampler` constructor changed
+
+# New Features in Brave support
+
 Most new features in Sleuth 3.0 are around [Baggage](https://github.com/openzipkin/brave/tree/master/brave#baggage), described in [Brave 5.11 Release Notes](https://github.com/openzipkin/brave/releases/tag/5.11.2).
 
 For example, there's now a nicer way to manipulate baggage values, or add them as tags:
@@ -67,18 +94,16 @@ class BusinessProcessBaggageConfiguration {
 }
 ```
 
-
 # Migrations
 ## Support for Ribbon is removed
-TODO:
+
+Please use Spring Cloud LoadBalancer.
 
 ## Support for Hystrix is removed
-TODO:
 
-## Support for Eureka is removed
-TODO:
+Please use Spring Cloud CircuitBreaker.
 
-## `ArrayListSpanReporter` is removed
+## `ArrayListSpanReporter` is removed (Brave)
 
 The notion of `SpanReporter`s has changed to `SpanHandlers`. `ArrayListSpanReporter` has been used in tests and its replacement is now `TestSpanHandler`. Example of usage:
 
@@ -125,7 +150,7 @@ public class SpringCloudSleuthDocTests {
 }
 ```
 
-## `ExtraFieldPropagation` is deprecated
+## `ExtraFieldPropagation` is deprecated (Brave)
 
 ### `ExtraFieldPropagation.Factory` -> `BaggagePropagation.Factory`
 If you were overriding `ExtraFieldPropagation.Factory` to control the underlying
@@ -207,7 +232,7 @@ configuration, update to the current ones *before* you upgrade to 3.0.
 
 If for some reason, you need to add the deprecated ones even in 3.0,
 you can add an additional scope decorator like so, accepting the
-duplicate overhead of doing so:
+duplicate overhead of doing so (applicable for Brave):
 ```java
 @Bean ScopeDecorator legacyIds() {
   return MDCScopeDecorator.newBuilder()
@@ -224,7 +249,7 @@ duplicate overhead of doing so:
 }
 ```
 
-### MDC Fields no longer default to "dirty"
+### MDC Fields no longer default to "dirty" (Brave)
 
 Before, all (whitelisted) correlation fields were treated as dirty. Regardless of
 if values were the same when entering a scope, each value was reverted. This caused
