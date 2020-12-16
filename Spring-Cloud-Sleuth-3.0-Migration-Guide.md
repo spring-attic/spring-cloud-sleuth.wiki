@@ -175,6 +175,8 @@ With Spring Cloud Gateway we're by default setting the manual reactor tracing in
 		}
 ```
 
+In order to use the legacy mode where each operator is decorated please use `spring.sleuth.reactor.instrumentation-type=decorate-on-each`. Remember that this feature is deprecated and we're considering to remove it in the future.
+
 # New Features in Brave support
 
 Most new features in Sleuth 3.0 are around [Baggage](https://github.com/openzipkin/brave/tree/master/brave#baggage), described in [Brave 5.11 Release Notes](https://github.com/openzipkin/brave/releases/tag/5.11.2).
