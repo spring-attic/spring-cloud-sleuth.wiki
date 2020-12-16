@@ -136,6 +136,45 @@ Tests have been added to ensure such separation.
 
 * `RateLimitingSampler` constructor changed
 
+# Spring Cloud Gateway manual reactor tracing instrumentation
+
+With Spring Cloud Gateway we're by default setting the manual reactor tracing instrumentation. That means that in order for your manual retrieval of spans or logging to work properly you should use the `WebFluxSleuthOperators`. Example below:
+
+```java
+@Bean
+		RouterFunction<ServerResponse> handlers(org.springframework.cloud.sleuth.Tracer tracing,
+				CurrentTraceContext currentTraceContext, ManualRequestSender requestSender) {
+			return route(GET("/noFlatMap"), request -> {
+				ServerWebExchange exchange = request.exchange();
+				WebFluxSleuthOperators.withSpanInScope(tracing, currentTraceContext, exchange,
+						() -> LOGGER.info("noFlatMap"));
+				Flux<Integer> one = requestSender.getAll().map(String::length);
+				return ServerResponse.ok().body(one, Integer.class);
+			}).andRoute(GET("/withFlatMap"), request -> {
+				ServerWebExchange exchange = request.exchange();
+				WebFluxSleuthOperators.withSpanInScope(tracing, currentTraceContext, exchange,
+						() -> LOGGER.info("withFlatMap"));
+				Flux<Integer> one = requestSender.getAll().map(String::length);
+				Flux<Integer> response = one
+						.flatMap(size -> requestSender.getAll().doOnEach(sig -> WebFluxSleuthOperators
+								.withSpanInScope(sig.getContext(), () -> LOGGER.info(sig.getContext().toString()))))
+						.map(string -> {
+							WebFluxSleuthOperators.withSpanInScope(tracing, currentTraceContext, exchange,
+									() -> LOGGER.info("WHATEVER YEAH"));
+							return string.length();
+						});
+				return ServerResponse.ok().body(response, Integer.class);
+			}).andRoute(GET("/foo"), request -> {
+				ServerWebExchange exchange = request.exchange();
+				WebFluxSleuthOperators.withSpanInScope(tracing, currentTraceContext, exchange, () -> {
+					LOGGER.info("foo");
+					this.spanInFoo = tracing.currentSpan();
+				});
+				return ServerResponse.ok().body(Flux.just(1), Integer.class);
+			});
+		}
+```
+
 # New Features in Brave support
 
 Most new features in Sleuth 3.0 are around [Baggage](https://github.com/openzipkin/brave/tree/master/brave#baggage), described in [Brave 5.11 Release Notes](https://github.com/openzipkin/brave/releases/tag/5.11.2).
